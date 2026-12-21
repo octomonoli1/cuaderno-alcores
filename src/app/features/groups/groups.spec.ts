@@ -302,8 +302,10 @@ describe('Groups management (service & UI)', () => {
   it('renders empty state, validation errors, create flow, and blocked delete dialog in GroupsPage', async () => {
     const fixture = TestBed.createComponent(GroupsPage);
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(groupsService.loading()).toBe(false);
+    });
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Todavía no hay grupos');
