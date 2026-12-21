@@ -19,7 +19,10 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand-name')?.textContent).toContain('Cuaderno Alcores');
-    expect(compiled.querySelector('a.nav-link')?.getAttribute('href')).toBe('/grupos');
+    const navHrefs = Array.from(compiled.querySelectorAll('a.nav-link')).map((link) =>
+      link.getAttribute('href'),
+    );
+    expect(navHrefs).toEqual(['/grupos', '/tareas']);
     expect(compiled.querySelector('app-privacy-notice')?.textContent).toContain('IndexedDB');
   });
 

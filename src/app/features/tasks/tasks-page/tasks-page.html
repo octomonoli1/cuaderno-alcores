@@ -1,0 +1,194 @@
+<section class="page-container">
+  <header class="page-header">
+    <div class="page-title-block">
+      <h1 class="page-title">Tareas evaluables</h1>
+      <p class="page-subtitle">{{ taskCountLabel() }}</p>
+    </div>
+
+    <div class="page-actions">
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="groups().length === 0"
+        (click)="openCreateDialog()"
+      >
+        Nueva tarea
+      </button>
+    </div>
+  </header>
+
+  @if (error(); as errorMessage) {
+    <div class="alert alert-error alert-row" role="alert">
+      <p>{{ errorMessage }}</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (!loading() && groups().length > 0) {
+    <div class="card filter-bar">
+      <label for="tasks-group-filter" class="form-label">Filtrar por grupo</label>
+      <select
+        id="tasks-group-filter"
+        class="form-input filter-select"
+        [value]="selectedGroupId()"
+        (change)="onGroupFilterChange($event)"
+      >
+        <option value="">Todos los grupos</option>
+        @for (group of groups(); track group.id) {
+          <option [value]="group.id">{{ group.name }} ({{ group.academicYear }})</option>
+        }
+      </select>
+      @if (selectedGroupId()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearGroupFilter()">
+          Mostrar todos
+        </button>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="card loading-state" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Cargando tareas…</span>
+    </div>
+  } @else if (groups().length === 0 && !error()) {
+    <app-empty-state
+      title="Crea primero un grupo"
+      description="Cada tarea evaluable pertenece a un grupo. Crea un grupo antes de añadir tareas."
+    >
+      <a class="btn btn-primary" routerLink="/grupos">Ir a grupos</a>
+    </app-empty-state>
+  } @else if (filteredTasks().length === 0 && !error()) {
+    @if (selectedGroupId()) {
+      <app-empty-state
+        title="Este grupo todavía no tiene tareas"
+        description="Crea una tarea evaluable para este grupo o cambia el filtro para ver las demás."
+      >
+        <button type="button" class="btn btn-primary" (click)="openCreateDialog()">
+          Crear tarea en este grupo
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="clearGroupFilter()">
+          Ver todos los grupos
+        </button>
+      </app-empty-state>
+    } @else {
+      <app-empty-state
+        title="Todavía no hay tareas evaluables"
+        description="Crea tu primera tarea con su módulo, instrumento de evaluación y criterios."
+      >
+        <button type="button" class="btn btn-primary" (click)="openCreateDialog()">
+          Crear primera tarea
+        </button>
+      </app-empty-state>
+    }
+  } @else if (filteredTasks().length > 0) {
+    <ul class="tasks-list" aria-label="Listado de tareas evaluables">
+      @for (task of filteredTasks(); track task.id) {
+        <li class="card task-card">
+          <div class="task-card-main">
+            <div class="task-info">
+              <div class="task-heading">
+                <h2 class="task-title">{{ task.title }}</h2>
+                <span class="badge badge-primary">{{ instrumentLabel(task.evaluationType) }}</span>
+              </div>
+
+              <div class="task-meta">
+                <span class="badge badge-neutral">{{ groupLabel(task.groupId) }}</span>
+                <span class="badge badge-neutral">{{ task.module }}</span>
+                <span class="task-criteria-count">
+                  {{ criteriaCountLabel(task.criteria.length) }}
+                </span>
+              </div>
+
+              @if (task.description) {
+                <p class="task-description">{{ task.description }}</p>
+              }
+            </div>
+
+            <div class="task-actions">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [attr.aria-expanded]="isExpanded(task.id)"
+                (click)="toggleCriteria(task.id)"
+              >
+                {{ isExpanded(task.id) ? 'Ocultar criterios' : 'Ver criterios' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="openEditDialog(task)"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-outline btn-sm"
+                [disabled]="checkingDeleteId() === task.id"
+                (click)="requestDelete(task)"
+              >
+                @if (checkingDeleteId() === task.id) {
+                  Comprobando…
+                } @else {
+                  Eliminar
+                }
+              </button>
+            </div>
+          </div>
+
+          @if (isExpanded(task.id)) {
+            <div class="task-criteria-panel">
+              @if (task.criteria.length === 0) {
+                <p class="criteria-empty-text">Esta tarea todavía no tiene criterios definidos.</p>
+              } @else {
+                <ol class="task-criteria-list">
+                  @for (criterion of sortedCriteria(task); track criterion.id) {
+                    <li class="task-criterion-item">
+                      <span class="criterion-badge">{{ criterion.order }}</span>
+                      <div class="criterion-content">
+                        <p class="criterion-desc">{{ criterion.description }}</p>
+                        @if (criterion.notes) {
+                          <p class="criterion-notes">{{ criterion.notes }}</p>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ol>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (formOpen()) {
+  <app-task-form-dialog
+    [groups]="groups()"
+    [defaultGroupId]="selectedGroupId()"
+    [task]="editingTask()"
+    [openImportInitially]="openImportOnEdit()"
+    [saving]="savingForm()"
+    [errorMessage]="formError()"
+    (saved)="saveTask($event)"
+    (cancelled)="closeFormDialog()"
+  />
+}
+
+@if (deleteDialog(); as dialog) {
+  <app-confirm-dialog
+    [title]="dialog.mode === 'blocked' ? 'No se puede eliminar la tarea' : 'Eliminar tarea'"
+    [message]="formatDeleteMessage(dialog)"
+    [detail]="formatDeleteDetail(dialog)"
+    [tone]="dialog.mode === 'blocked' ? 'warning' : 'danger'"
+    [showConfirm]="dialog.mode === 'confirm'"
+    [confirmLabel]="'Eliminar tarea'"
+    [cancelLabel]="dialog.mode === 'blocked' ? 'Entendido' : 'Cancelar'"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteDialog()"
+  />
+}

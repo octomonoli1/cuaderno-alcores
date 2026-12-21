@@ -1,0 +1,312 @@
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+  <div
+    class="modal-panel modal-panel-wide"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="task-form-title"
+  >
+    <div class="modal-header">
+      <h2 id="task-form-title" class="modal-title">
+        {{ isEditing() ? 'Editar tarea' : 'Nueva tarea' }}
+      </h2>
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon"
+        aria-label="Cerrar ventana"
+        [disabled]="saving()"
+        (click)="onCancel()"
+      >
+        ×
+      </button>
+    </div>
+
+    <form class="task-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="modal-body">
+        @if (errorMessage(); as error) {
+          <div class="alert alert-error" role="alert">
+            <p>{{ error }}</p>
+          </div>
+        }
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="task-group" class="form-label">Grupo</label>
+            <select
+              id="task-group"
+              class="form-input"
+              [class.is-invalid]="showFieldError('groupId')"
+              formControlName="groupId"
+            >
+              <option value="">Selecciona un grupo</option>
+              @for (group of groups(); track group.id) {
+                <option [value]="group.id">{{ group.name }} ({{ group.academicYear }})</option>
+              }
+            </select>
+            @if (showFieldError('groupId')) {
+              <p class="form-error" role="alert">Selecciona el grupo de la tarea.</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="task-module" class="form-label">Módulo profesional</label>
+            <input
+              id="task-module"
+              type="text"
+              class="form-input"
+              [class.is-invalid]="showFieldError('module')"
+              formControlName="module"
+              placeholder="Ej. Desarrollo Web en Entorno Cliente"
+              autocomplete="off"
+            />
+            @if (showFieldError('module')) {
+              <p class="form-error" role="alert">Introduce el módulo profesional.</p>
+            }
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="task-title" class="form-label">Título de la tarea</label>
+            <input
+              id="task-title"
+              type="text"
+              class="form-input"
+              [class.is-invalid]="showFieldError('title')"
+              formControlName="title"
+              placeholder="Ej. Práctica 1 — Formularios"
+              autocomplete="off"
+            />
+            @if (showFieldError('title')) {
+              <p class="form-error" role="alert">Introduce el título de la tarea.</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="task-evaluation-type" class="form-label">Instrumento de evaluación</label>
+            <select
+              id="task-evaluation-type"
+              class="form-input"
+              [class.is-invalid]="showFieldError('evaluationType')"
+              formControlName="evaluationType"
+            >
+              <option value="">Selecciona un instrumento</option>
+              <option value="checklist">Lista de cotejo (Sí / No)</option>
+              <option value="rubric">Rúbrica (niveles de desempeño)</option>
+            </select>
+            @if (showFieldError('evaluationType')) {
+              <p class="form-error" role="alert">Selecciona el instrumento de evaluación.</p>
+            }
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="task-description" class="form-label">
+            Descripción <span class="form-optional">(opcional)</span>
+          </label>
+          <textarea
+            id="task-description"
+            class="form-input task-textarea"
+            formControlName="description"
+            rows="2"
+            placeholder="Breve resumen o instrucciones generales de la tarea"
+          ></textarea>
+        </div>
+
+        <hr class="section-divider" />
+
+        <section class="criteria-section" aria-label="Criterios de evaluación">
+          <div class="criteria-header">
+            <div>
+              <h3 class="criteria-title">
+                Criterios de evaluación ({{ criteria().length }})
+              </h3>
+              @if (isEditing()) {
+                <p class="form-hint">
+                  Los cambios en los criterios no alteran las correcciones anteriores ni sus
+                  instantáneas.
+                </p>
+              } @else {
+                <p class="form-hint">
+                  Añade criterios consecutivamente (pulsa Enter o «Añadir») o impórtalos desde
+                  Excel o CSV.
+                </p>
+              }
+            </div>
+            <div class="criteria-header-actions">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="downloadingTemplate()"
+                (click)="downloadTemplate()"
+              >
+                {{ downloadingTemplate() ? 'Generando…' : 'Plantilla Excel' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="toggleImportPanel()"
+              >
+                {{ showImportPanel() ? 'Ocultar importación' : 'Importar Excel / CSV' }}
+              </button>
+            </div>
+          </div>
+
+          @if (importFeedback(); as feedback) {
+            <div class="alert alert-success" role="status">
+              <p>{{ feedback }}</p>
+            </div>
+          }
+
+          @if (showImportPanel()) {
+            <app-criteria-import-panel
+              (imported)="onCriteriaImported($event)"
+              (cancelled)="onImportCancelled()"
+            />
+          }
+
+          @if (criteriaError(); as cError) {
+            <div class="alert alert-error" role="alert">
+              <p>{{ cError }}</p>
+            </div>
+          }
+
+          @if (criteria().length > 0) {
+            <ul class="criteria-list" aria-label="Lista ordenada de criterios">
+              @for (item of criteria(); track item.id; let idx = $index; let first = $first; let last = $last) {
+                <li class="criterion-row">
+                  <span class="criterion-order">{{ idx + 1 }}</span>
+
+                  <div class="criterion-fields">
+                    <label [for]="'crit-desc-' + item.id" class="sr-only">
+                      Descripción del criterio {{ idx + 1 }}
+                    </label>
+                    <input
+                      [id]="'crit-desc-' + item.id"
+                      type="text"
+                      class="form-input form-input-sm"
+                      [class.is-invalid]="!item.description.trim()"
+                      [value]="item.description"
+                      placeholder="Descripción del criterio (obligatoria)"
+                      (input)="updateCriterionDescription(item.id, $event)"
+                    />
+
+                    <label [for]="'crit-notes-' + item.id" class="sr-only">
+                      Observaciones del criterio {{ idx + 1 }}
+                    </label>
+                    <input
+                      [id]="'crit-notes-' + item.id"
+                      type="text"
+                      class="form-input form-input-sm"
+                      [value]="item.notes"
+                      placeholder="Observaciones o instrucciones (opcional)"
+                      (input)="updateCriterionNotes(item.id, $event)"
+                    />
+                  </div>
+
+                  <div class="criterion-actions">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm btn-icon"
+                      [attr.aria-label]="'Subir criterio ' + (idx + 1)"
+                      title="Subir criterio"
+                      [disabled]="first"
+                      (click)="moveCriterion(idx, 'up')"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm btn-icon"
+                      [attr.aria-label]="'Bajar criterio ' + (idx + 1)"
+                      title="Bajar criterio"
+                      [disabled]="last"
+                      (click)="moveCriterion(idx, 'down')"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-danger-outline btn-sm btn-icon"
+                      [attr.aria-label]="'Eliminar criterio ' + (idx + 1)"
+                      title="Eliminar criterio"
+                      (click)="removeCriterion(item.id)"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="criteria-empty">Todavía no hay criterios añadidos a esta tarea.</p>
+          }
+
+          <div class="add-criterion-box">
+            <div class="add-criterion-fields">
+              <div class="form-field">
+                <label for="new-criterion-desc" class="form-label form-label-sm">
+                  Nuevo criterio
+                </label>
+                <input
+                  #newCriterionInput
+                  id="new-criterion-desc"
+                  type="text"
+                  class="form-input form-input-sm"
+                  [class.is-invalid]="newCriterionError() !== null"
+                  [value]="newDescription()"
+                  placeholder="Descripción del criterio"
+                  (input)="onNewDescriptionInput($event)"
+                  (keydown)="onNewCriterionKeydown($event)"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="new-criterion-notes" class="form-label form-label-sm">
+                  Observaciones <span class="form-optional">(opcional)</span>
+                </label>
+                <input
+                  id="new-criterion-notes"
+                  type="text"
+                  class="form-input form-input-sm"
+                  [value]="newNotes()"
+                  placeholder="Instrucciones o detalle adicional"
+                  (input)="onNewNotesInput($event)"
+                  (keydown)="onNewCriterionKeydown($event)"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm add-criterion-btn"
+              (click)="addCriterion()"
+            >
+              Añadir criterio
+            </button>
+          </div>
+          @if (newCriterionError(); as newErr) {
+            <p class="form-error" role="alert">{{ newErr }}</p>
+          }
+        </section>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="saving()"
+          (click)="onCancel()"
+        >
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            Guardando…
+          } @else {
+            {{ isEditing() ? 'Guardar cambios' : 'Crear tarea' }}
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

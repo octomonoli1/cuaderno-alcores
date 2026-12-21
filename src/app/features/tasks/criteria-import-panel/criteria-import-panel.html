@@ -1,0 +1,168 @@
+<section class="import-panel" aria-label="Importación de criterios desde Excel o CSV">
+  <div class="import-header">
+    <div>
+      <h3 class="import-title">Importar criterios desde Excel o CSV</h3>
+      <p class="form-hint">
+        Columnas esperadas: <strong>Descripción</strong> (obligatoria) y
+        <strong>Observaciones</strong> (opcional). Se respeta el orden del archivo.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      [disabled]="downloadingTemplate()"
+      (click)="downloadTemplate()"
+    >
+      @if (downloadingTemplate()) {
+        Generando…
+      } @else {
+        Descargar {{ templateFilename }}
+      }
+    </button>
+  </div>
+
+  <div class="import-file-row">
+    <label for="criteria-import-file" class="btn btn-secondary btn-sm file-picker-label">
+      Seleccionar archivo (.xlsx / .csv)
+    </label>
+    <input
+      id="criteria-import-file"
+      type="file"
+      class="sr-only"
+      accept=".xlsx,.csv"
+      [disabled]="processing()"
+      (change)="onFileSelected($event)"
+    />
+    @if (processing()) {
+      <span class="import-status" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Leyendo archivo…</span>
+      </span>
+    }
+  </div>
+
+  @if (parseResult(); as result) {
+    @if (!result.ok) {
+      <div class="alert alert-error" role="alert">
+        <p><strong>{{ result.fileName }}:</strong> {{ result.error }}</p>
+      </div>
+    } @else {
+      <div class="import-summary" role="status">
+        <p class="import-meta">
+          <strong>{{ result.fileName }}</strong> — hoja «{{ result.sheetName }}» (encabezados en
+          fila {{ result.headerRowNumber }}: «{{ result.detectedDescriptionHeader }}»@if (
+            result.detectedNotesHeader
+          ) {
+            , «{{ result.detectedNotesHeader }}»
+          }).
+        </p>
+        <div class="import-badges">
+          <span class="badge badge-success-soft">{{ result.summary.validCount }} válidos</span>
+          @if (result.summary.invalidCount > 0) {
+            <span class="badge badge-danger-soft">
+              {{ result.summary.invalidCount }} inválidos
+            </span>
+          }
+          @if (result.summary.exampleRowCount > 0) {
+            <span class="badge badge-neutral">
+              {{ result.summary.exampleRowCount }} de ejemplo
+            </span>
+          }
+          @if (result.summary.emptyRowCount > 0) {
+            <span class="badge badge-neutral">
+              {{ result.summary.emptyRowCount }} vacías omitidas
+            </span>
+          }
+        </div>
+      </div>
+
+      @if (result.rows.length > 0) {
+        <div class="preview-scroll">
+          <table class="preview-table" aria-label="Vista previa de criterios detectados">
+            <thead>
+              <tr>
+                <th scope="col" class="col-row-num">Fila</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Descripción</th>
+                <th scope="col">Observaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of result.rows; track row.rowNumber) {
+                <tr
+                  [class.row-invalid]="row.status === 'invalid'"
+                  [class.row-example]="row.status === 'example'"
+                >
+                  <td class="col-row-num">{{ row.rowNumber }}</td>
+                  <td>
+                    @if (row.status === 'valid') {
+                      <span class="badge badge-success-soft">Válido</span>
+                    } @else if (row.status === 'invalid') {
+                      <span class="badge badge-danger-soft">Inválido</span>
+                    } @else {
+                      <span class="badge badge-neutral">Ejemplo</span>
+                    }
+                  </td>
+                  <td>
+                    @if (row.description) {
+                      <span>{{ row.description }}</span>
+                    } @else {
+                      <span class="issue-text">{{ row.issue }}</span>
+                    }
+                    @if (row.status === 'example' && row.issue) {
+                      <div class="form-hint">{{ row.issue }}</div>
+                    }
+                  </td>
+                  <td>
+                    @if (row.notes) {
+                      <span>{{ row.notes }}</span>
+                    } @else {
+                      <span class="text-muted">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="alert alert-warning" role="status">
+          <p>No se encontraron criterios para importar en el archivo seleccionado.</p>
+        </div>
+      }
+
+      @if (result.summary.validCount === 0 && result.summary.exampleRowCount > 0) {
+        <div class="alert alert-info" role="status">
+          <p>
+            El archivo contiene únicamente la fila de ejemplo de la plantilla, por lo que no se
+            importará ningún criterio.
+          </p>
+        </div>
+      }
+
+      <div class="import-actions">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="clearPreview()">
+          Elegir otro archivo
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="cancelImport()">
+          Cancelar importación
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="result.summary.validCount === 0"
+          (click)="confirmImport()"
+        >
+          Incorporar {{ result.summary.validCount }}
+          {{ result.summary.validCount === 1 ? 'criterio' : 'criterios' }}
+        </button>
+      </div>
+    }
+  } @else {
+    <div class="import-actions">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="cancelImport()">
+        Cerrar importación
+      </button>
+    </div>
+  }
+</section>
