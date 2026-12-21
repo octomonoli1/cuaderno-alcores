@@ -1,0 +1,64 @@
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+  <div
+    class="modal-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirm-dialog-title"
+  >
+    <div class="modal-header">
+      <h2 id="confirm-dialog-title" class="modal-title">{{ title() }}</h2>
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon"
+        aria-label="Cerrar ventana"
+        [disabled]="busy()"
+        (click)="onCancel()"
+      >
+        ×
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p class="dialog-message">{{ message() }}</p>
+      @if (detail(); as extraDetail) {
+        <div
+          class="alert"
+          [class.alert-error]="tone() === 'danger'"
+          [class.alert-warning]="tone() === 'warning'"
+          [class.alert-info]="tone() === 'info' || tone() === 'primary'"
+        >
+          <p>{{ extraDetail }}</p>
+        </div>
+      }
+      <ng-content />
+    </div>
+
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="busy()"
+        (click)="onCancel()"
+      >
+        {{ cancelLabel() }}
+      </button>
+      @if (showConfirm()) {
+        <button
+          type="button"
+          class="btn"
+          [class.btn-danger]="tone() === 'danger'"
+          [class.btn-warning]="tone() === 'warning'"
+          [class.btn-primary]="tone() === 'primary' || tone() === 'info'"
+          [disabled]="busy()"
+          (click)="onConfirm()"
+        >
+          @if (busy()) {
+            Procesando…
+          } @else {
+            {{ confirmLabel() }}
+          }
+        </button>
+      }
+    </div>
+  </div>
+</div>

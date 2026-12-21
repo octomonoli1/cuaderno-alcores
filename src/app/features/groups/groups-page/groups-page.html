@@ -1,0 +1,111 @@
+<section class="page-container">
+  <header class="page-header">
+    <div class="page-title-block">
+      <h1 class="page-title">Grupos</h1>
+      <p class="page-subtitle">{{ groupCountLabel() }}</p>
+    </div>
+
+    <div class="page-actions">
+      <button type="button" class="btn btn-primary" (click)="openCreateDialog()">
+        Nuevo grupo
+      </button>
+    </div>
+  </header>
+
+  @if (error(); as errorMessage) {
+    <div class="alert alert-error alert-row" role="alert">
+      <p>{{ errorMessage }}</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="card loading-state" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Cargando grupos…</span>
+    </div>
+  } @else if (items().length === 0 && !error()) {
+    <app-empty-state
+      title="Todavía no hay grupos"
+      description="Crea tu primer grupo con su curso académico para empezar a añadir alumnos."
+    >
+      <button type="button" class="btn btn-primary" (click)="openCreateDialog()">
+        Crear primer grupo
+      </button>
+    </app-empty-state>
+  } @else if (items().length > 0) {
+    <ul class="groups-list" aria-label="Listado de grupos">
+      @for (item of items(); track item.group.id) {
+        <li class="card group-card">
+          <div class="group-info">
+            <div class="group-heading">
+              <h2 class="group-name">{{ item.group.name }}</h2>
+              <span class="badge badge-primary">{{ item.group.academicYear }}</span>
+            </div>
+            <p class="group-meta">
+              {{ formatStudentCount(item.studentCount) }}
+              @if (item.taskCount > 0) {
+                <span aria-hidden="true"> · </span>{{ formatTaskCount(item.taskCount) }}
+              }
+            </p>
+          </div>
+
+          <div class="group-actions">
+            <a
+              class="btn btn-secondary btn-sm"
+              [routerLink]="['/grupos', item.group.id, 'alumnos']"
+            >
+              Ver alumnos
+            </a>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              (click)="openEditDialog(item.group)"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger-outline btn-sm"
+              [disabled]="checkingDeleteId() === item.group.id"
+              (click)="requestDelete(item)"
+            >
+              @if (checkingDeleteId() === item.group.id) {
+                Comprobando…
+              } @else {
+                Eliminar
+              }
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (formOpen()) {
+  <app-group-form-dialog
+    [group]="editingGroup()"
+    [saving]="savingForm()"
+    [errorMessage]="formError()"
+    (saved)="saveGroup($event)"
+    (cancelled)="closeFormDialog()"
+  />
+}
+
+@if (deleteDialog(); as dialog) {
+  <app-confirm-dialog
+    [title]="dialog.mode === 'blocked' ? 'No se puede eliminar el grupo' : 'Eliminar grupo'"
+    [message]="formatDeleteMessage(dialog)"
+    [detail]="formatDeleteDetail(dialog)"
+    [tone]="dialog.mode === 'blocked' ? 'warning' : 'danger'"
+    [showConfirm]="dialog.mode === 'confirm'"
+    [confirmLabel]="'Eliminar grupo'"
+    [cancelLabel]="dialog.mode === 'blocked' ? 'Entendido' : 'Cancelar'"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteDialog()"
+  />
+}

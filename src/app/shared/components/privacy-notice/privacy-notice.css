@@ -1,0 +1,7 @@
+.privacy-notice {
+  font-size: 0.83rem;
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-4);
+  text-align: center;
+}

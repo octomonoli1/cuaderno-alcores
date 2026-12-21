@@ -1,0 +1,86 @@
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+  <div
+    class="modal-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="group-form-title"
+  >
+    <div class="modal-header">
+      <h2 id="group-form-title" class="modal-title">
+        {{ isEditing() ? 'Editar grupo' : 'Nuevo grupo' }}
+      </h2>
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon"
+        aria-label="Cerrar ventana"
+        [disabled]="saving()"
+        (click)="onCancel()"
+      >
+        ×
+      </button>
+    </div>
+
+    <form class="group-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="modal-body">
+        @if (errorMessage(); as error) {
+          <div class="alert alert-error" role="alert">
+            <p>{{ error }}</p>
+          </div>
+        }
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="group-name" class="form-label">Nombre del grupo</label>
+            <input
+              id="group-name"
+              type="text"
+              class="form-input"
+              [class.is-invalid]="showFieldError('name')"
+              formControlName="name"
+              placeholder="Ej. 1º DAW A"
+              autocomplete="off"
+            />
+            @if (showFieldError('name')) {
+              <p class="form-error" role="alert">Introduce un nombre válido para el grupo.</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="group-academic-year" class="form-label">Curso académico</label>
+            <input
+              id="group-academic-year"
+              type="text"
+              class="form-input"
+              [class.is-invalid]="showFieldError('academicYear')"
+              formControlName="academicYear"
+              placeholder="Ej. 2026-2027"
+              autocomplete="off"
+            />
+            <p class="form-hint">El curso académico se hereda en las correcciones e informes.</p>
+            @if (showFieldError('academicYear')) {
+              <p class="form-error" role="alert">Introduce el curso académico del grupo.</p>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="saving()"
+          (click)="onCancel()"
+        >
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            Guardando…
+          } @else {
+            {{ isEditing() ? 'Guardar cambios' : 'Crear grupo' }}
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

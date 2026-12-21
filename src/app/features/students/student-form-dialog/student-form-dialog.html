@@ -1,0 +1,138 @@
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+  <div
+    class="modal-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="student-form-title"
+  >
+    <div class="modal-header">
+      <h2 id="student-form-title" class="modal-title">
+        {{ isEditing() ? 'Editar alumno' : 'Nuevo alumno' }}
+      </h2>
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon"
+        aria-label="Cerrar ventana"
+        [disabled]="saving()"
+        (click)="onCancel()"
+      >
+        ×
+      </button>
+    </div>
+
+    <form class="student-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="modal-body">
+        @if (errorMessage(); as error) {
+          <div class="alert alert-error" role="alert">
+            <p>{{ error }}</p>
+          </div>
+        }
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="student-first-name" class="form-label">Nombre</label>
+            <input
+              id="student-first-name"
+              type="text"
+              class="form-input"
+              [class.is-invalid]="showFieldError('firstName')"
+              formControlName="firstName"
+              placeholder="Ej. María"
+              autocomplete="off"
+            />
+            @if (showFieldError('firstName')) {
+              <p class="form-error" role="alert">El nombre del alumno es obligatorio.</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="student-last-name" class="form-label">Apellidos</label>
+            <input
+              id="student-last-name"
+              type="text"
+              class="form-input"
+              [class.is-invalid]="showFieldError('lastName')"
+              formControlName="lastName"
+              placeholder="Ej. García López"
+              autocomplete="off"
+            />
+            @if (showFieldError('lastName')) {
+              <p class="form-error" role="alert">Los apellidos del alumno son obligatorios.</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="student-dni-nie" class="form-label">
+              DNI/NIE <span class="form-optional">(opcional)</span>
+            </label>
+            <input
+              id="student-dni-nie"
+              type="text"
+              class="form-input"
+              formControlName="dniNie"
+              placeholder="Ej. 12345678Z"
+              autocomplete="off"
+            />
+            <p class="form-hint">Se eliminarán los espacios sobrantes al guardar.</p>
+          </div>
+        </div>
+
+        @if (duplicateWarning().length > 0) {
+          <div class="alert alert-warning" role="alert">
+            <strong>Posible alumno duplicado en este grupo</strong>
+            <p>
+              Ya existe en el grupo un registro con el mismo nombre y apellidos (sin distinguir
+              mayúsculas, espacios ni acentos):
+            </p>
+            <ul class="duplicate-list">
+              @for (match of duplicateWarning(); track match.id) {
+                <li>
+                  <span>{{ formatDuplicateLabel(match) }}</span>
+                  <span class="badge badge-neutral">Posición {{ match.listOrder }}</span>
+                </li>
+              }
+            </ul>
+            <p>
+              No se fusionarán automáticamente. Si son personas distintas, puedes confirmar el
+              guardado igualmente.
+            </p>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="saving()"
+          (click)="onCancel()"
+        >
+          Cancelar
+        </button>
+
+        @if (duplicateWarning().length > 0) {
+          <button
+            type="button"
+            class="btn btn-warning"
+            [disabled]="saving()"
+            (click)="onConfirmDuplicateSave()"
+          >
+            @if (saving()) {
+              Guardando…
+            } @else {
+              Son personas distintas, guardar
+            }
+          </button>
+        } @else {
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              Guardando…
+            } @else {
+              {{ isEditing() ? 'Guardar cambios' : 'Crear alumno' }}
+            }
+          </button>
+        }
+      </div>
+    </form>
+  </div>
+</div>

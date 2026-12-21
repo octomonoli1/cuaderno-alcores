@@ -1,0 +1,156 @@
+<section class="page-container">
+  <a class="back-link" routerLink="/grupos">← Volver a grupos</a>
+
+  @if (loading()) {
+    <div class="card loading-state" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Cargando alumnos…</span>
+    </div>
+  } @else if (notFound()) {
+    <app-empty-state
+      title="Grupo no encontrado"
+      description="El grupo solicitado no existe o ha sido eliminado del almacenamiento local."
+    >
+      <a class="btn btn-primary" routerLink="/grupos">Volver al listado de grupos</a>
+    </app-empty-state>
+  } @else if (error(); as errorMessage) {
+    <div class="alert alert-error alert-row" role="alert">
+      <p>{{ errorMessage }}</p>
+      <div class="page-actions">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()">
+          Reintentar
+        </button>
+        <a class="btn btn-secondary btn-sm" routerLink="/grupos">Volver a grupos</a>
+      </div>
+    </div>
+  } @else if (group(); as currentGroup) {
+    <header class="page-header">
+      <div class="page-title-block">
+        <div class="group-heading-row">
+          <h1 class="page-title">{{ currentGroup.name }}</h1>
+          <span class="badge badge-primary">{{ currentGroup.academicYear }}</span>
+        </div>
+        <p class="page-subtitle">{{ studentCountLabel() }}</p>
+      </div>
+
+      <div class="page-actions">
+        <button type="button" class="btn btn-primary" (click)="openCreateDialog()">
+          Nuevo alumno
+        </button>
+      </div>
+    </header>
+
+    @if (students().length === 0) {
+      <app-empty-state
+        title="Todavía no hay alumnos en este grupo"
+        description="Añade alumnos manualmente para empezar a gestionar el listado ordenado."
+      >
+        <button type="button" class="btn btn-primary" (click)="openCreateDialog()">
+          Añadir primer alumno
+        </button>
+      </app-empty-state>
+    } @else {
+      <div class="card students-card">
+        <table class="students-table" aria-label="Listado de alumnos del grupo">
+          <thead>
+            <tr>
+              <th scope="col" class="col-order">Orden</th>
+              <th scope="col">Apellidos y nombre</th>
+              <th scope="col" class="col-dni">DNI/NIE</th>
+              <th scope="col" class="col-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (student of students(); track student.id; let first = $first; let last = $last) {
+              <tr>
+                <td class="col-order" data-label="Orden">
+                  <span class="order-value">{{ student.listOrder }}</span>
+                </td>
+                <td data-label="Apellidos y nombre">
+                  <span class="student-name">{{ student.lastName }}, {{ student.firstName }}</span>
+                </td>
+                <td class="col-dni" data-label="DNI/NIE">
+                  @if (student.dniNie) {
+                    <span class="dni-value">{{ student.dniNie }}</span>
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
+                </td>
+                <td class="col-actions" data-label="Acciones">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm btn-icon"
+                      [attr.aria-label]="'Subir a ' + student.firstName + ' ' + student.lastName"
+                      title="Subir posición"
+                      [disabled]="first || reorderingId() !== null"
+                      (click)="moveStudent(student, 'up')"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm btn-icon"
+                      [attr.aria-label]="'Bajar a ' + student.firstName + ' ' + student.lastName"
+                      title="Bajar posición"
+                      [disabled]="last || reorderingId() !== null"
+                      (click)="moveStudent(student, 'down')"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="openEditDialog(student)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-danger-outline btn-sm"
+                      [disabled]="checkingDeleteId() === student.id"
+                      (click)="requestDelete(student)"
+                    >
+                      @if (checkingDeleteId() === student.id) {
+                        Comprobando…
+                      } @else {
+                        Eliminar
+                      }
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
+
+@if (formOpen() && group()) {
+  <app-student-form-dialog
+    [groupId]="groupId()"
+    [student]="editingStudent()"
+    [existingStudents]="students()"
+    [saving]="savingForm()"
+    [errorMessage]="formError()"
+    (saved)="saveStudent($event)"
+    (cancelled)="closeFormDialog()"
+  />
+}
+
+@if (deleteDialog(); as dialog) {
+  <app-confirm-dialog
+    [title]="dialog.mode === 'blocked' ? 'No se puede eliminar el alumno' : 'Eliminar alumno'"
+    [message]="formatDeleteMessage(dialog)"
+    [detail]="formatDeleteDetail(dialog)"
+    [tone]="dialog.mode === 'blocked' ? 'warning' : 'danger'"
+    [showConfirm]="dialog.mode === 'confirm'"
+    [confirmLabel]="'Eliminar alumno'"
+    [cancelLabel]="dialog.mode === 'blocked' ? 'Entendido' : 'Cancelar'"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteDialog()"
+  />
+}
